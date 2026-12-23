@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>La pince à Scrum !</title>
+	<style>
+		:root{color-scheme:light;--ink:#20243a;--muted:#737990;--pink:#e95183;--blue:#318da2;--purple:#7054c8;--line:#e8eaf2}
+		*{box-sizing:border-box}
+		body{margin:0;min-height:100vh;padding:32px 24px;background:radial-gradient(ellipse at 12% 0%,#fce8f1 0,transparent 32%),radial-gradient(ellipse at 100% 20%,#e4f4fa 0,transparent 28%),#f5f6fa;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+		.app{max-width:1280px;margin:auto}
+		.top{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}
+		.brand h1{margin:0;font-size:clamp(1.7rem,4vw,2.55rem);line-height:1.1;letter-spacing:-.045em;color:#292b43}
+		.brand p{margin:8px 0 0;color:var(--muted);font-size:.98rem}
+		.pill{display:flex;align-items:center;gap:8px;border:1px solid #e6e8f0;background:#ffffffc9;border-radius:999px;padding:10px 15px;color:#4e5269;font-size:.86rem;font-weight:750;white-space:nowrap}
+		.layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(280px,.82fr);gap:22px;align-items:start}
+		.machine-card,.panel{background:#fff;border:1px solid #eaebf1;border-radius:22px;box-shadow:0 14px 40px #272c4910;padding:18px}
+		.machine-card{overflow:hidden}
+		.canvas-wrap{position:relative;overflow:hidden;border-radius:14px;background:#e5f3f6}
+		.canvas-wrap canvas{display:block;width:100%;height:auto}
+		.machine-frame{border:1px solid #ded9f0;border-radius:17px;padding:7px;background:linear-gradient(135deg,#f8f5ff,#f0f9fb);box-shadow:0 3px 10px #33304b0c}
+		.machine-controls{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;padding:18px 2px 4px}
+		.btn{border:0;border-radius:11px;padding:12px 18px;font:inherit;font-size:.91rem;font-weight:750;cursor:pointer;color:#fff;background:var(--pink);box-shadow:0 3px 0 #bf3768;transition:transform .15s,filter .15s,box-shadow .15s}
+		.btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+		.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #bf3768}
+		.btn:focus-visible,.panel textarea:focus-visible{outline:3px solid #a798ee;outline-offset:3px}
+		.btn:disabled{opacity:.55;cursor:not-allowed;transform:none}
+		.btn.secondary{background:var(--purple);box-shadow:0 3px 0 #503a9c;padding:11px 15px}
+		.btn.sound{background:var(--blue);box-shadow:0 3px 0 #216a7b;padding:11px 15px}
+		.hint{font-size:.88rem;text-align:center;color:var(--muted);margin:8px 0 1px}
+		.sound-status{font-size:.8rem;text-align:center;color:#a33d4f;margin:6px 0 0}
+		.sound-status:empty{display:none}
+		.panel{padding:22px}
+		.panel h2{font-size:1.04rem;letter-spacing:-.015em;margin:0 0 8px;color:#30334c}
+		.panel p{font-size:.87rem;color:var(--muted);line-height:1.5;margin:0 0 12px}
+		.panel textarea{width:100%;height:145px;resize:vertical;border:1px solid #dfe2eb;border-radius:11px;padding:12px;font:inherit;font-size:.92rem;line-height:1.6;color:var(--ink);background:#fafbfe;transition:border-color .15s,box-shadow .15s}
+		.panel textarea:focus{border-color:#9481e2;box-shadow:0 0 0 3px #9481e21c;outline:none}
+		.row{display:flex;gap:8px;margin:10px 0 20px}
+		.row .btn{flex:1;padding:10px 8px;font-size:.87rem}
+		.divider{height:1px;background:var(--line);margin:18px 0}
+		.results{list-style:none;padding:0;margin:0;display:grid;gap:8px;max-height:300px;overflow:auto}
+		.results li{display:flex;align-items:center;gap:10px;background:#fafbfe;border:1px solid #eceef4;padding:9px 10px;border-radius:11px;font-weight:650;font-size:.9rem}
+		.rank{width:29px;height:29px;display:grid;place-items:center;flex:none;border-radius:9px;background:#f0edff;color:#604bb0}
+		.score{margin-left:auto;background:#eaf5f7;color:#28778a;padding:4px 8px;border-radius:999px;font-size:.75rem;white-space:nowrap}
+		.empty{font-size:.85rem!important;text-align:center;padding:12px;background:#fafbfe;border-radius:11px;color:var(--muted)}
+		.banner{position:fixed;left:50%;top:18px;z-index:5;transform:translate(-50%,-150%);padding:14px 22px;border:1px solid #f0d98b;border-radius:14px;background:#fff7d9;color:#57451a;font-size:clamp(1rem,3vw,1.35rem);font-weight:800;box-shadow:0 12px 35px #24253b24;text-align:center;transition:transform .4s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+		.banner.show{transform:translate(-50%,0)}
+		@media(max-width:850px){body{padding:22px 16px}.layout{grid-template-columns:1fr}.panel{order:2}.top{align-items:flex-start}}
+		@media(max-width:480px){body{padding:14px 10px}.machine-card{padding:10px;border-radius:17px}.machine-frame{padding:5px}.top{display:block;margin-bottom:18px}.pill{display:inline-flex;margin-top:12px}.machine-controls{gap:9px}.btn{padding:11px 13px}.panel{padding:18px}}
+		@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
+	</style>
+</head>
+<body>
+	<main class="app">
+		<header class="top"><div class="brand"><h1>🎀 La pince à Scrum !</h1><p>Le Daily commence… qui va parler en premier ?</p></div><div class="pill">🧸 Arcade du Daily</div></header>
+		<div class="layout">
+			<section class="machine-card" aria-label="Machine à pince">
+				<div class="machine-frame"><div class="canvas-wrap"><canvas id="game" width="900" height="560" aria-label="Machine à pince avec les peluches de l’équipe"></canvas></div></div>
+				<div class="machine-controls"><button id="launch" class="btn">🕹️ LANCER LA PINCE !</button><button id="sound" class="btn sound" aria-pressed="true">🔊 Son : ON</button><button id="reset" class="btn secondary">↻ Reset</button></div>
+				<p class="hint" id="hint">Choisissez vos joueurs, puis tentez votre chance !</p>
+				<p class="sound-status" id="sound-status" role="status" aria-live="polite"></p>
+			</section>
+			<aside class="panel">
+				<h2>👯 Les joueurs</h2><p>Un prénom par ligne. Modifiez la liste avant de lancer la partie.</p>
+				<textarea id="names" aria-label="Prénoms de l'équipe">Membre 1
+Membre 2
+Membre 3
+Membre 4
+Membre 5</textarea>
+				<div class="row"><button id="apply" class="btn secondary">Mettre à jour</button></div>
+				<div class="divider"></div><h2>🏆 Ordre de passage</h2><p id="counter">Personne n’a encore été tiré au sort.</p>
+				<ol class="results" id="results"><li class="empty">Les heureux élus apparaîtront ici…</li></ol>
+			</aside>
+		</div>
+	</main>
+	<div id="banner" class="banner" role="status" aria-live="polite"></div>
+	<script>
+	(()=>{
+		'use strict';
+		const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+		const namesInput=document.getElementById('names'),launchBtn=document.getElementById('launch'),hint=document.getElementById('hint'),banner=document.getElementById('banner'),soundStatus=document.getElementById('sound-status');
+		const W=900,H=560,floorY=480,colors=['#ff86ae','#ffd45e','#79dcea','#a98bea','#8ee0a4','#ff9e67','#f59ee8','#83a9ff'];
+		const soundsUrl='https://api.github.com/repos/2ec0b4/kaamelott-soundboard/contents/sounds';
+		let players=[],results=[],busy=false,soundOn=true,audio=null,kaamelottSoundsReady=null,kaamelottQueue=[],kaamelottAudio=null,claw={x:170,y:115},phase='idle',target=null,prize=null,failures=0,phaseAt=0,plushes=[],particles=[],bannerTimer;
+		const rand=(a,b)=>a+Math.random()*(b-a);
+		function layout(){
+			const sorted=players.filter(p=>!p.won); const cols=9;
+			sorted.forEach((p,i)=>{const row=Math.floor(i/cols),col=i%cols;p.x=115+col*83+(row%2?25:0);p.y=floorY-37-row*69;p.r=34;p.fallV=0;p.falling=false;});
+			plushes=sorted;
+		}
+		function setPlayers(){
+			if(busy)return;
+			const list=[...new Set(namesInput.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))];
+			players=list.map((name,i)=>({name,color:colors[i%colors.length],won:false,x:0,y:0,r:34,falling:false}));results=[];failures=0;layout();renderResults();hint.textContent=list.length?'La pince n’attend que vous…':'Ajoutez au moins un prénom pour jouer.';draw();
+		}
+		function renderResults(){
+			const ol=document.getElementById('results'),counter=document.getElementById('counter');ol.innerHTML='';
+			if(!results.length){ol.innerHTML='<li class="empty">Les heureux élus apparaîtront ici…</li>';counter.textContent='Personne n’a encore été tiré au sort.';return;}
+			counter.textContent=`${results.length} / ${players.length} personne${players.length===1?'':'s'} passée${players.length===1?'':'s'}`;
+			results.forEach((r,i)=>{const li=document.createElement('li'),rank=document.createElement('span'),name=document.createElement('span'),score=document.createElement('span');rank.className='rank';rank.textContent=`${i+1}`;name.textContent=r.name;score.className='score';score.textContent=`⭐ ${r.score} pts`;li.append(rank,name,score);ol.appendChild(li);});
+		}
+		function audioContext(){if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();return audio;}
+		function tone(freq,duration=.09,type='square',volume=.035,when=0){if(!soundOn)return;try{const a=audioContext(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(freq,a.currentTime+when);g.gain.setValueAtTime(volume,a.currentTime+when);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+when+duration);o.connect(g);g.connect(a.destination);o.start(a.currentTime+when);o.stop(a.currentTime+when+duration);}catch(e){}}
+		async function getSounds(){
+			const response=await fetch(soundsUrl);if(!response.ok)throw new Error(`GitHub API responded with ${response.status}`);
+			const files=await response.json();if(!Array.isArray(files))throw new Error('GitHub API returned an invalid sounds list');
+			return files.filter(file=>typeof file.name==='string'&&file.name.endsWith('.mp3')&&typeof file.download_url==='string').map(file=>({name:file.name,url:file.download_url}));
+		}
+		function playNextKaamelott(){
+			if(!soundOn||kaamelottAudio||!kaamelottQueue.length)return;
+			const sound=kaamelottQueue.shift(),player=new Audio(sound.url);kaamelottAudio=player;
+			const finish=(error)=>{if(kaamelottAudio!==player)return;if(error){console.error(`Unable to play Kaamelott sound "${sound.name}"`,error);soundStatus.textContent='Un extrait Kaamelott n’a pas pu être lu. Vérifiez votre connexion audio.';}kaamelottAudio=null;playNextKaamelott();};
+			player.addEventListener('ended',()=>finish(),{once:true});player.addEventListener('error',()=>finish(player.error||new Error('Audio playback failed')),{once:true});
+			player.play().catch(error=>finish(error));
+		}
+		async function playRandomKaamelott(){
+			if(!soundOn)return;
+			const sounds=await kaamelottSoundsReady;if(!soundOn||!sounds.length)return;
+			kaamelottQueue.push(sounds[Math.floor(Math.random()*sounds.length)]);playNextKaamelott();
+		}
+		function soundMove(){tone(480,.045,'square',.018)}
+		function victorySound(){[523,659,784,1047].forEach((n,i)=>tone(n,.22,'triangle',.045,i*.13));}
+		function roundRect(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}}
+		function drawMachine(){
+			const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#e9ffff');g.addColorStop(1,'#b4edf4');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+			// vitre et décor
+			roundRect(29,23,842,475,25,'#ffffff8a','#ffffff');ctx.fillStyle='#ffe9f2';ctx.fillRect(40,40,820,18);
+			for(let x=58;x<855;x+=38){ctx.fillStyle=x%76?'#ff8ab5':'#ffd765';ctx.beginPath();ctx.arc(x,49,5,0,Math.PI*2);ctx.fill()}
+			ctx.fillStyle='#fff';ctx.fillRect(43,65,814,404);ctx.fillStyle='#d9f7fa';ctx.fillRect(45,68,810,398);
+			// trappe de sortie
+			roundRect(737,383,105,82,12,'#8762b5','#68429b');roundRect(749,393,81,62,8,'#38294e');ctx.fillStyle='#b49ae0';ctx.fillRect(745,461,88,9);ctx.fillStyle='#fff5bf';ctx.font='bold 14px Trebuchet MS';ctx.textAlign='center';ctx.fillText('SORTIE ✨',789,379);
+			// rail
+			ctx.fillStyle='#7852a5';ctx.fillRect(80,76,670,10);ctx.fillStyle='#b99be2';ctx.fillRect(80,76,670,3);
+			// socle
+			ctx.fillStyle='#ff82ae';ctx.fillRect(30,497,840,48);ctx.fillStyle='#ffb6d0';ctx.fillRect(43,501,814,8);
+			ctx.fillStyle='#fff';ctx.font='900 20px Trebuchet MS';ctx.textAlign='center';ctx.fillText('★  DAILY SCRUM PRIZE ★',450,529);
+			// boutons décoratifs
+			ctx.fillStyle='#ffd75e';ctx.beginPath();ctx.arc(800,520,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#7be1ea';ctx.beginPath();ctx.arc(824,520,8,0,Math.PI*2);ctx.fill();
+		}
+		function drawPlush(p){
+			ctx.save();ctx.translate(p.x,p.y);
+			// ombre, petites oreilles, capsule peluche
+			ctx.fillStyle='#523c6930';ctx.beginPath();ctx.ellipse(0,p.r+1,p.r*.86,7,0,0,Math.PI*2);ctx.fill();
+			ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(-p.r*.58,-p.r*.64,p.r*.32,0,Math.PI*2);ctx.arc(p.r*.58,-p.r*.64,p.r*.32,0,Math.PI*2);ctx.fill();
+			ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(0,0,p.r,0,Math.PI*2);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#ffffff';ctx.stroke();
+			ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.ellipse(-11,-15,8,5,-.5,0,Math.PI*2);ctx.fill();
+			ctx.fillStyle='#39234d';ctx.beginPath();ctx.arc(-10,-2,3,0,Math.PI*2);ctx.arc(10,-2,3,0,Math.PI*2);ctx.fill();
+			ctx.strokeStyle='#39234d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,5,6,.2,Math.PI-.2);ctx.stroke();
+			// étiquette prénom
+			const label=p.name.length>12?p.name.slice(0,11)+'…':p.name;ctx.font='bold 11px Trebuchet MS';const tw=Math.max(42,ctx.measureText(label).width+12);roundRect(-tw/2,p.r-8,tw,17,7,'#fff');ctx.fillStyle='#4b315e';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,0,p.r+.5);
+			ctx.restore();
+		}
+		function drawClaw(){
+			const x=claw.x,y=claw.y;ctx.strokeStyle='#674392';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,84);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle='#f8c849';ctx.beginPath();ctx.arc(x,85,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#674392';ctx.lineWidth=3;ctx.stroke();
+			ctx.fillStyle='#ffb9d1';ctx.beginPath();ctx.roundRect(x-22,y-4,44,17,7);ctx.fill();ctx.strokeStyle='#674392';ctx.lineWidth=3;ctx.stroke();
+			const open=phase==='lower'||phase==='position'||phase==='idle'||phase==='deliverDrop';ctx.strokeStyle='#674392';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x-15,y+8);ctx.quadraticCurveTo(x-26,y+20,x+(open?-30:-12),y+32);ctx.moveTo(x+15,y+8);ctx.quadraticCurveTo(x+26,y+20,x+(open?30:12),y+32);ctx.stroke();
+			if(target&&['lift','fakeLift','deliverMove','deliverLower'].includes(phase))drawPlush({...target,x,y:y+36,r:27});
+		}
+		function draw(){ctx.clearRect(0,0,W,H);drawMachine();const carried=['lift','fakeLift','deliverMove','deliverLower'].includes(phase);plushes.filter(p=>!(p===target&&carried)&&p!==prize).forEach(drawPlush);if(prize)drawPlush(prize);drawClaw();drawParticles();}
+		function showBanner(text){banner.textContent=text;banner.classList.add('show');clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>banner.classList.remove('show'),2800)}
+		function confetti(){for(let i=0;i<115;i++)particles.push({x:rand(340,570),y:rand(110,280),vx:rand(-5,5),vy:rand(-8,-2),g:rand(.12,.22),life:rand(65,110),size:rand(4,9),color:colors[i%colors.length],rot:rand(0,6),vr:rand(-.15,.15)});}
+		function drawParticles(){particles=particles.filter(p=>p.life>0);particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.rot+=p.vr;p.life--;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.color;ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*.65);ctx.restore();});}
+		function start(){if(busy)return;if(!players.length){hint.textContent='Ajoutez au moins un prénom pour lancer la pince !';return;}if(!plushes.length){hint.textContent='Tout le monde est passé ! Faites Reset pour rejouer.';return;}
+			prize=null;busy=true;launchBtn.disabled=true;failures=0;hint.textContent='La pince cherche sa victime… 🕵️';pickTarget();}
+		function pickTarget(){if(!plushes.length){finishGame();return;}target=plushes[Math.floor(Math.random()*plushes.length)];phase='move';phaseAt=performance.now();claw.dest=target.x;soundMove();}
+		function finishGame(){busy=false;phase='idle';target=null;launchBtn.disabled=true;hint.textContent='Tout le monde est passé : bravo l’équipe !';}
+		function fakeDrop(){
+			phase='fakeLift';phaseAt=performance.now();hint.textContent=['Oups, elle a glissé ! 😱','Trop lourd, on recommence ! 💦','La pince a les mains moites… 😅'][Math.floor(Math.random()*3)];tone(180,.2,'sawtooth',.04);
+		}
+		function success(winner){
+			playRandomKaamelott();winner.won=true;plushes=plushes.filter(p=>p!==winner);results.push({name:winner.name,score:Math.floor(rand(10,101))});renderResults();phase='celebrate';phaseAt=performance.now();claw.y=115;claw.x=790;confetti();victorySound();showBanner(`🎉 C’est au tour de ${winner.name} ! 🎉`);hint.textContent='Le suspense était insoutenable !';
+		}
+		function update(now,dt){
+			if(phase==='move'){
+				const dx=claw.dest-claw.x;claw.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*.34);if(Math.abs(dx)<4){phase='position';phaseAt=now;}
+			}else if(phase==='position'&&now-phaseAt>360){phase='lower';phaseAt=now;tone(260,.16,'triangle',.04);}
+			else if(phase==='lower'){claw.y=Math.min(target.y-36,claw.y+dt*.22);if(claw.y>=target.y-36){phase='grab';phaseAt=now;}}
+			else if(phase==='grab'&&now-phaseAt>520){const fails=Math.random()<.36&&failures<2;if(fails){failures++;phase='lift';claw.y=Math.max(115,claw.y-dt*.24);if(claw.y<=116)fakeDrop();}else{phase='lift';}}
+			else if(phase==='lift'){
+				claw.y=Math.max(115,claw.y-dt*.23);if(claw.y<=115){if(failures<2&&Math.random()<.36){failures++;fakeDrop()}else{phase='deliverMove';claw.dest=789;}}
+			}else if(phase==='deliverMove'){
+				const dx=claw.dest-claw.x;claw.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*.34);if(Math.abs(dx)<4){phase='deliverLower';}
+			}else if(phase==='deliverLower'){
+				claw.y=Math.min(388,claw.y+dt*.22);if(claw.y>=388){phase='deliverDrop';phaseAt=now;prize=target;prize.x=claw.x;prize.y=claw.y+36;prize.r=27;prize.fallV=0;target=null;tone(360,.12,'triangle',.04);}
+			}else if(phase==='deliverDrop'){
+				prize.fallV+=.45;prize.y+=prize.fallV;if(prize.y>=430){prize.y=430;prize.fallV=0;success(prize);}
+			}else if(phase==='fakeLift'){
+				if(now-phaseAt>250){const p=target;p.falling=true;p.fallV=1;p.y=Math.max(p.y,claw.y+36);target=null;phase='drop';phaseAt=now;tone(120,.18,'triangle',.05);}
+			}else if(phase==='drop'){
+				const p=plushes.find(q=>q.falling);if(p){p.fallV+=.75;p.y+=p.fallV;if(p.y>=floorY-p.r){p.y=floorY-p.r;p.fallV*=-.42;if(Math.abs(p.fallV)<2){p.fallV=0;p.falling=false;layout();phase='retry';phaseAt=now;}}}else{phase='retry';phaseAt=now;}
+			}else if(phase==='retry'&&now-phaseAt>420){claw.y=115;pickTarget();}
+			else if(phase==='celebrate'&&now-phaseAt>2100){if(plushes.length){phase='idle';target=null;busy=false;launchBtn.disabled=false;hint.textContent='Prêt·e pour le prochain tour ?';}else finishGame();}
+		}
+		let last=performance.now();function loop(now){const dt=Math.min(now-last,34);last=now;if(busy)update(now,dt);draw();requestAnimationFrame(loop)}
+		launchBtn.addEventListener('click',start);
+		document.getElementById('apply').addEventListener('click',setPlayers);
+		document.getElementById('reset').addEventListener('click',()=>{busy=false;phase='idle';target=null;prize=null;claw={x:170,y:115};failures=0;launchBtn.disabled=false;banner.classList.remove('show');setPlayers();});
+		document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'🔊 Son : ON':'🔇 Son : OFF';e.currentTarget.setAttribute('aria-pressed',String(soundOn));if(soundOn)tone(650,.1,'triangle');else{kaamelottQueue=[];if(kaamelottAudio){kaamelottAudio.pause();kaamelottAudio=null;}}});
+		kaamelottSoundsReady=getSounds().then(sounds=>{if(!sounds.length)throw new Error('GitHub API returned no MP3 sounds');return sounds;}).catch(error=>{console.error('Unable to load Kaamelott sounds from GitHub',error);soundStatus.textContent='Impossible de charger les extraits Kaamelott. La partie reste disponible sans eux.';return [];});
+		setPlayers();requestAnimationFrame(loop);
+	})();
+	</script>
+</body>
+</html>
